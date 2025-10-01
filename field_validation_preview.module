@@ -1,0 +1,57 @@
+<?php
+
+use Drupal\Core\Form\FormStateInterface;
+
+/**
+ * Implements hook_form_alter().
+ */
+function field_validation_preview_form_alter(&$form, FormStateInterface $form_state, $form_id) {
+  // Check if we are on the Field Validation rule form for a specific field.
+  // The form ID is dynamic, so we'll need to check for a pattern.
+  if (strpos($form_id, 'field_validation_rule_') === 0 && isset($form['rules']['regular_expression'])) {
+    // Inject the AJAX functionality into the regex text field.
+    $form['rules']['regular_expression']['settings']['pattern']['#ajax'] = [
+      'callback' => '::previewCallback',
+      'event' => 'keyup',
+      'wrapper' => 'regex-preview-wrapper',
+    ];
+
+    // Add a container for the preview output.
+    $form['rules']['regular_expression']['settings']['pattern']['#suffix'] = '<div id="regex-preview-wrapper"></div>';
+
+    // Attach our custom library containing CSS and JS.
+    $form['#attached']['library'][] = 'field_validation_preview/field-validation-preview';
+    
+    // Add a new submit handler to ensure the callback works as a method
+    // on the form object.
+    $form['#validate'][] = 'field_validation_preview_form_validate';
+  }
+}
+
+/**
+ * AJAX callback to render the regex preview.
+ */
+function field_validation_preview_previewCallback(array &$form, FormStateInterface $form_state) {
+  $pattern = $form_state->getValue(['regular_expression', 'settings', 'pattern']);
+  $sample_text = $form_state->getValue(['regular_expression', 'preview_text']);
+
+  // Do the regex matching and generate a themed preview.
+  // Note: We need to use try-catch for preg_match() as a bad pattern can cause a PHP warning.
+  $is_valid = @preg_match($pattern, '');
+  $match = @preg_match($pattern, $sample_text, $matches);
+
+  // Return a render array with the preview markup.
+  $renderer = \Drupal::service('renderer');
+  $render_array = [
+    '#theme' => 'field_validation_preview_preview',
+    '#pattern' => $pattern,
+    '#sample_text' => $sample_text,
+    '#is_valid' => $is_valid,
+    '#match' => $match,
+    '#matches' => $matches,
+  ];
+
+  $response = new \Drupal\Core\Ajax\AjaxResponse();
+  $response->addCommand(new \Drupal\Core\Ajax\HtmlCommand('#regex-preview-wrapper', $renderer->render($render_array)));
+  return $response;
+}

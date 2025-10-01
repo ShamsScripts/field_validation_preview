@@ -1,0 +1,7 @@
+name: 'Field Validation Preview'
+type: module
+description: 'Provides a real-time preview for regular expression field validation.'
+core_version_requirement: '^10'
+package: 'Custom'
+dependencies:
+  - 'field_validation:field_validation'

@@ -1,0 +1,20 @@
+<div class="field-validation-preview">
+  {% if is_valid == 1 %}
+    <p class="valid-pattern">Pattern is valid.</p>
+    {% if match == 1 %}
+      <p class="match-found">Match found!</p>
+      {% if matches is not empty %}
+        <p>Matched parts:</p>
+        <ul>
+          {% for match in matches %}
+            <li>{{ match }}</li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+    {% else %}
+      <p class="no-match">No match found for sample text.</p>
+    {% endif %}
+  {% else %}
+    <p class="invalid-pattern">Invalid regex pattern.</p>
+  {% endif %}
+</div>
